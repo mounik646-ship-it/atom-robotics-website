@@ -408,21 +408,6 @@ a {
   background: var(--ink-cream);
 }
 
-.poster-vertical-tag {
-  position: absolute;
-  right: 10px;
-  top: 28%;
-  transform: translateY(-50%) rotate(90deg);
-  transform-origin: center;
-  z-index: 4;
-  font-family: var(--font-mono);
-  font-size: 0.44rem;
-  letter-spacing: 0.12em;
-  color: rgba(244, 241, 230, 0.55);
-  white-space: nowrap;
-  pointer-events: none;
-}
-
 .poster-visual {
   position: absolute;
   inset: 0;
@@ -1009,24 +994,6 @@ a {
   color: rgba(244, 241, 230, 0.74);
 }
 
-/* Bottom-Right Four-Point Star Sparkle */
-.corner-sparkle {
-  position: fixed;
-  right: 22px;
-  bottom: 22px;
-  z-index: 50;
-  color: rgba(244, 241, 230, 0.78);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.3s ease, color 0.2s ease;
-}
-
-.corner-sparkle:hover {
-  color: #ffffff;
-  transform: rotate(22deg) scale(1.1);
-}
-
 /* ==========================================================================
    RESPONSIVE BREAKPOINTS
    ========================================================================== */
@@ -1070,10 +1037,6 @@ a {
     aspect-ratio: 434 / 520;
   }
 
-  .poster-vertical-tag {
-    display: none;
-  }
-
   .poster-copy {
     left: 16px;
     right: 16px;
@@ -1091,11 +1054,6 @@ a {
 
   .contact-poster {
     padding: 22px 16px;
-  }
-
-  .corner-sparkle {
-    right: 14px;
-    bottom: 14px;
   }
 }
 
@@ -1188,9 +1146,6 @@ a {
             </a>
           </div>
         </div>
-
-        <!-- Subtle Vertical Micro-Caption on Right Edge -->
-        <span class="poster-vertical-tag" aria-hidden="true">ATOM ROBOTICS • DIGITAL MARKETING</span>
 
         <!-- Centered 3D Stylized Portrait -->
         <div class="poster-visual">
@@ -1550,15 +1505,11 @@ a {
     </div>
   </footer>
 
-  <!-- Bottom-Right Four-Point Star Sparkle (Exact match to reference photo) -->
-  <a href="#top" class="corner-sparkle" aria-label="Back to top" title="Back to top">
-    <svg viewBox="0 0 36 36" width="32" height="32" fill="currentColor" aria-hidden="true">
-      <path d="M18 1 C19.8 11.8 24.2 16.2 35 18 C24.2 19.8 19.8 24.2 18 35 C16.2 24.2 11.8 19.8 1 18 C11.8 16.2 16.2 11.8 18 1 Z" />
-    </svg>
-  </a>
-
   <script>
 // Atom Robotics and Digital Marketing — Interactive Behaviors
+
+// Paste your deployed Google Apps Script Web App URL (ending in /exec) below
+const APPS_SCRIPT_URL = "";
 
 document.addEventListener("DOMContentLoaded", () => {
   const menuToggle = document.getElementById("menuToggle");
@@ -1637,12 +1588,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Contact form handling (validates and launches pre-filled mailto + confirmation)
+  // Contact form handling (Google Apps Script Web App + mailto fallback)
   const contactForm = document.getElementById("contactForm");
   const formFeedback = document.getElementById("formFeedback");
+  const submitBtn = contactForm ? contactForm.querySelector(".submit-btn") : null;
 
   if (contactForm && formFeedback) {
-    contactForm.addEventListener("submit", (event) => {
+    contactForm.addEventListener("submit", async (event) => {
       event.preventDefault();
 
       const name = document.getElementById("clientName").value.trim();
@@ -1652,6 +1604,47 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (!name || !contact || !message) {
         formFeedback.textContent = "Please fill in your name, contact detail, and project brief.";
+        return;
+      }
+
+      if (APPS_SCRIPT_URL) {
+        try {
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Sending...";
+          }
+          formFeedback.textContent = "Submitting your inquiry...";
+
+          await fetch(APPS_SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              name,
+              contact,
+              service,
+              message,
+              submittedAt: new Date().toISOString()
+            })
+          });
+
+          formFeedback.textContent =
+            "Thank you! Your inquiry has been saved and sent to Mounik (7010951993).";
+          contactForm.reset();
+        } catch (err) {
+          formFeedback.textContent =
+            "Could not reach Apps Script endpoint. Opening email client as backup...";
+          const subject = encodeURIComponent(`[Atom Robotics & Digital] ${service} Inquiry from ${name}`);
+          const body = encodeURIComponent(
+            `Name: ${name}\nContact: ${contact}\nService: ${service}\n\nProject Brief:\n${message}`
+          );
+          window.location.href = `mailto:mounik646@gmail.com?subject=${subject}&body=${body}`;
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Send Inquiry to Mounik";
+          }
+        }
         return;
       }
 
